@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WellMind | Gen-Z Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap');
+
+:root{
+  --bg1:#0a0a1a; --bg2:#12123c; --accent1:#ff3ec0; --accent2:#00fff7;
+  --card:#1c1c3a; --text:#fff;
+  --happy:#22c55e; --neutral:#facc15; --sad:#3b82f6; --angry:#ef4444; --tired:#a855f7;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+
+body{
+  min-height:100vh; display:flex; justify-content:center; align-items:center;
+  background: linear-gradient(135deg,var(--bg1),var(--bg2));
+  color: var(--text); overflow-x:hidden; padding:20px;
+}
+
+.container{
+  width:95%; max-width:1200px; display:flex; flex-direction:column; gap:20px;
+  text-align:center;
+}
+
+h1{
+  font-size:3rem; background: linear-gradient(90deg,var(--accent1),var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.card{
+  background: var(--card); border-radius:20px; padding:20px;
+  box-shadow:0 0 30px rgba(255,62,192,0.3);
+}
+
+button{
+  cursor:pointer; border:none; border-radius:25px; padding:12px 25px;
+  font-weight:700; font-size:16px; color:#fff;
+  background: linear-gradient(45deg,var(--accent1),var(--accent2));
+  transition:0.3s; margin-top:10px;
+}
+button:hover{transform:scale(1.05);}
+
+.dashboard{
+  display:flex; flex-direction:column; gap:20px; align-items:center;
+}
+
+/* Mood row */
+.mood-row{display:flex;gap:10px;justify-content:center;margin-top:10px;}
+.emoji-btn{font-size:28px;width:54px;height:54px;border-radius:15px;border:0;cursor:pointer;
+  background:#222;display:flex;align-items:center;justify-content:center;transition:0.2s;}
+.emoji-btn.selected{box-shadow:0 0 20px var(--accent2);transform:translateY(-3px);background:#333;}
+
+/* Stats */
+.stats{display:flex;gap:15px;justify-content:center;margin-top:15px;}
+.stat{background:#222;padding:15px;border-radius:15px;text-align:center;flex:1;}
+.stat h4{margin:0;font-size:14px;color:#aaa;}
+.stat p{margin-top:5px;font-size:18px;font-weight:700;color:#fff;}
+
+/* Badges */
+.badges{display:flex;gap:10px;justify-content:center;margin-top:10px;}
+.badge{width:50px;height:50px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#333;opacity:0.5;}
+.badge.unlocked{opacity:1;animation:pop 0.6s ease;}
+@keyframes pop{from{transform:scale(.6);opacity:0} to{transform:scale(1);opacity:1;}}
+
+/* Chat box */
+.chat-panel{width:350px;max-height:450px;background:#1c1c3a;border-radius:20px;overflow:hidden;
+display:flex;flex-direction:column;position:fixed;right:30px;bottom:30px;box-shadow:0 0 30px rgba(0,255,247,0.4);}
+.chat-header{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#fff;padding:10px;font-weight:700;}
+.chat-body{flex:1;padding:10px;overflow:auto;}
+.msg{max-width:75%;padding:8px 10px;border-radius:12px;margin:5px 0;font-size:14px;}
+.msg.bot{background:#333;color:#fff;align-self:flex-start;}
+.msg.user{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#fff;align-self:flex-end;}
+.chat-input{display:flex;padding:10px;gap:5px;border-top:1px solid #444;}
+.chat-input input{flex:1;padding:8px;border-radius:12px;border:none;background:#222;color:#fff;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Welcome to WellMind 🌟</h1>
+
+  <div class="dashboard">
+    <!-- Mood Card -->
+    <div class="card">
+      <h2>Daily Mood Check-in</h2>
+      <div class="mood-row">
+        <button class="emoji-btn" data-mood="😊">😊</button>
+        <button class="emoji-btn" data-mood="😐">😐</button>
+        <button class="emoji-btn" data-mood="😔">😔</button>
+        <button class="emoji-btn" data-mood="😡">😡</button>
+        <button class="emoji-btn" data-mood="😴">😴</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><h4>Mood Score</h4><p id="moodScore">-</p></div>
+        <div class="stat"><h4>🔥 Streak</h4><p id="streak">0</p></div>
+        <div class="stat"><h4>🏆 Best</h4><p id="bestStreak">0</p></div>
+      </div>
+      <div class="badges" id="badgeRow">
+        <div class="badge" id="b3"><span>3</span></div>
+        <div class="badge" id="b7"><span>7</span></div>
+        <div class="badge" id="b14"><span>14</span></div>
+        <div class="badge" id="b30"><span>30</span></div>
+      </div>
+      <button id="saveMoodBtn">Save Mood</button>
+    </div>
+
+    <!-- Chart Card -->
+    <div class="card">
+      <h2>Mood History</h2>
+      <canvas id="moodChart" style="background:#222;border-radius:15px;"></canvas>
+    </div>
+
+    <!-- Profile Builder -->
+    <div class="card">
+      <h2>Build Your Profile</h2>
+      <input type="text" id="username" placeholder="Name" style="padding:8px;border-radius:10px;margin:5px;"><br>
+      <input type="text" id="bio" placeholder="Bio" style="padding:8px;border-radius:10px;margin:5px;"><br>
+      <input type="text" id="interests" placeholder="Interests (comma)" style="padding:8px;border-radius:10px;margin:5px;"><br>
+      <button id="saveProfile">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Panel -->
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-header">WellMind Bot</div>
+  <div class="chat-body" id="chatBody"><div class="msg bot">Hi! How are you feeling today?</div></div>
+  <div class="chat-input">
+    <input type="text" id="chatInput" placeholder="Type a message">
+    <button id="sendChat">Send</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Mood logic
+let selectedMood=null, streak=0, bestStreak=0, moodHistory=[];
+document.querySelectorAll('.emoji-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{document.querySelectorAll('.emoji-btn').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); selectedMood=btn.dataset.mood;});
+});
+document.getElementById('saveMoodBtn').onclick=()=>{
+  if(!selectedMood) return alert("Pick a mood!");
+  const score={"😊":5,"😐":3,"😔":2,"😡":1,"😴":2.5}[selectedMood];
+  moodHistory.push({date:new Date().toLocaleDateString(),score, mood:selectedMood});
+  streak++; if(streak>bestStreak) bestStreak=streak;
+  document.getElementById('moodScore').innerText=score+"/5";
+  document.getElementById('streak').innerText=streak;
+  document.getElementById('bestStreak').innerText=bestStreak;
+  checkBadges();
+  renderChart();
+  alert("Mood saved!");
+};
+
+// Badges
+function checkBadges(){
+  const milestones=[3,7,14,30];
+  milestones.forEach(m=>{
+    if(streak>=m) document.getElementById('b'+m).classList.add('unlocked');
+  });
+}
+
+// Chart
+let chart=null;
+function renderChart(){
+  const ctx=document.getElementById('moodChart').getContext('2d');
+  const data=moodHistory.map(m=>m.score); const labels=moodHistory.map(m=>m.date);
+  if(chart){chart.data.labels=labels;chart.data.datasets[0].data=data;chart.update(); return;}
+  chart=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Mood',data,borderColor:'#ff3ec0',backgroundColor:'rgba(255,62,192,0.3)',tension:0.3,pointRadius:5} ] },options:{scales:{y:{min:0,max:5,stepSize:1}},plugins:{legend:{display:false}}}});
+}
+
+// Profile builder
+document.getElementById('saveProfile').onclick=()=>{
+  const name=document.getElementById('username').value;
+  const bio=document.getElementById('bio').value;
+  const interests=document.getElementById('interests').value.split(',').map(i=>i.trim());
+  alert(`Profile saved!\nName:${name}\nBio:${bio}\nInterests:${interests.join(', ')}`);
+};
+
+// Chat
+const chatBody=document.getElementById('chatBody');
+function appendChat(msg,who){const d=document.createElement('div'); d.className='msg '+who; d.innerText=msg; chatBody.appendChild(d); chatBody.scrollTop=chatBody.scrollHeight;}
+document.getElementById('sendChat').onclick=()=>{const txt=document.getElementById('chatInput').value.trim(); if(!txt) return; appendChat(txt,'user'); document.getElementById('chatInput').value=''; setTimeout(()=>appendChat("Bot says: Stay positive and hydrated! 🌟",'bot'),500);}
+</script>
+
+</body>
+</html>
